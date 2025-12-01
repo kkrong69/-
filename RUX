@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>나의 쇼핑몰 샘플</title>
+  <style>
+    /* 기본 리셋 + 타이포 */
+    :root{
+      --accent:#ff6b6b;
+      --muted:#666;
+      --bg:#f7f7f8;
+      --card:#fff;
+      --maxw:1100px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background:var(--bg);
+      color:#222;
+      line-height:1.4;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    /* 컨테이너 */
+    .wrap{max-width:var(--maxw);margin:0 auto;padding:20px;}
+
+    /* 헤더 */
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      margin-bottom:18px;
+    }
+    .logo{font-weight:700;font-size:1.2rem;}
+    .search{
+      flex:1;
+      margin:0 16px;
+    }
+    .search input{
+      width:100%;
+      padding:10px 12px;border-radius:8px;border:1px solid #ddd;background:white;
+    }
+    .cart-btn{
+      background:var(--card);
+      border:1px solid #e6e6e6;
+      padding:8px 12px;border-radius:8px;
+      display:flex;gap:8px;align-items:center;
+      cursor:pointer;
+    }
+
+    /* 히어로 */
+    .hero{
+      display:flex;
+      gap:18px;
+      align-items:center;
+      background:linear-gradient(90deg, rgba(255,107,107,0.08), rgba(255,107,107,0.02));
+      padding:18px;border-radius:12px;margin-bottom:20px;
+    }
+    .hero .title{font-size:1.25rem;font-weight:700;}
+    .hero .desc{color:var(--muted);margin-top:6px;font-size:0.95rem;}
+
+    /* 제품 그리드 */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(3,1fr);
+      gap:16px;
+      margin-bottom:24px;
+    }
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      padding:12px;
+      box-shadow:0 1px 4px rgba(18,18,18,0.03);
+      display:flex;flex-direction:column;gap:10px;
+    }
+    .card img{width:100%;height:180px;object-fit:cover;border-radius:8px;}
+    .card h3{margin:0;font-size:1rem;}
+    .price{font-weight:700;}
+    .muted{color:var(--muted);font-size:0.9rem;}
+
+    .card .actions{margin-top:auto;display:flex;gap:8px;}
+    .btn{
+      padding:8px 10px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer;
+    }
+    .btn.ghost{background:transparent;border:1px solid #e6e6e6;color:#333}
+
+    /* 카트 사이드바 */
+    .cart-panel{
+      position:fixed;right:18px;bottom:18px;width:320px;max-width:90%;
+      background:var(--card);border-radius:12px;padding:12px;
+      box-shadow:0 8px 30px rgba(0,0,0,0.12);
+    }
+    .cart-items{max-height:260px;overflow:auto;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+    .cart-row{display:flex;gap:8px;align-items:center}
+    .cart-row img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+    .qty{display:flex;gap:6px;align-items:center}
+    .small{font-size:0.9rem;color:var(--muted)}
+
+    /* 모달 (제품상세) */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:18px}
+    .modal{background:var(--card);width:100%;max-width:720px;border-radius:12px;padding:16px;display:flex;gap:14px}
+    .modal img{width:48%;height:320px;object-fit:cover;border-radius:8px}
+    .modal .m-body{flex:1;display:flex;flex-direction:column}
+    .close{margin-left:auto;background:transparent;border:0;font-size:1.1rem;cursor:pointer}
+
+    /* 반응형 */
+    @media (max-width:900px){
+      .grid{grid-template-columns: repeat(2,1fr)}
+      .hero{flex-direction:column;align-items:flex-start}
+      .modal{flex-direction:column}
+      .modal img{width:100%;height:220px}
+    }
+    @media (max-width:520px){
+      .grid{grid-template-columns:1fr}
+      header{flex-direction:column;align-items:flex-start;gap:10px}
+    }
+    footer{margin-top:28px;color:var(--muted);font-size:0.9rem;text-align:center;padding-bottom:30px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">MY SHOP</div>
+      <div class="search"><input id="searchInput" placeholder="제품 검색해봐요 (예: 티셔츠, 가방)" /></div>
+      <button id="openCart" class="cart-btn" aria-label="카트 열기">
+        🛒 <span id="cartCount">0</span>
+      </button>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="title">작은 쇼핑몰 테스트 페이지</div>
+        <div class="desc">여기에 한 줄 소개를 넣어보세요 — 무료 배송, 신상품, 이벤트 등</div>
+      </div>
+      <div style="margin-left:auto" class="small">모바일/데스크탑 모두 지원</div>
+    </section>
+
+    <section>
+      <div id="productsGrid" class="grid" aria-live="polite"></div>
+    </section>
+
+    <!-- 카트 패널 (간단) -->
+    <div id="cartPanel" class="cart-panel" style="display:none" aria-hidden="true">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <strong>장바구니</strong>
+        <button id="closeCart" class="close" aria-label="카트 닫기">✕</button>
+      </div>
+      <div id="cartItems" class="cart-items"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div>
+          <div class="small">총 합계</div>
+          <div id="cartTotal" style="font-weight:700">₩0</div>
+        </div>
+        <div>
+          <button id="checkoutBtn" class="btn">결제 시뮬</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>© 나의 쇼핑몰 • 샘플 템플릿</footer>
+  </div>
+
+  <!-- 제품 상세 모달 -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <img id="modalImg" src="" alt="">
+      <div class="m-body">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3 id="modalTitle">상품명</h3>
+          <button id="modalClose" class="close" aria-label="상세 닫기">✕</button>
+        </div>
+        <div id="modalPrice" class="price">₩0</div>
+        <div id="modalDesc" class="muted" style="margin-top:8px"></div>
+        <div style="margin-top:auto;display:flex;gap:8px">
+          <input id="modalQty" type="number" min="1" value="1" style="width:80px;padding:8px;border-radius:8px;border:1px solid #eee" />
+          <button id="modalAdd" class="btn">장바구니에 추가</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* 샘플 제품 데이터 -> 수정해서 사용하세요 */
+    const PRODUCTS = [
+ { ID: "p1", 제목: "데일리 티셔츠", 가격:19000, img: "https://images.unsplash.com/photo-1520975698512-2b36b126dc6f?q=80&w=800&auto=format&fit=crop&crop=faces ", 설명: "부드러운 코튼 소재의 데일리 티셔츠". 다양한 색상 제공." },
+      { id: "p2", title:"미니 크로스백", price:45000, img:"https://images.unsplash.com/photo-1600180758895-7f53b6c8d13d?q=80&w=800&auto=format&fit=crop&crop=faces", desc:"가볍고 실용적인 미니 크로스백. 지퍼 포켓 포함." },
+      { id: "p3", title:"스니커즈 (한정수량)", price:82000, img:"https://images.unsplash.com/photo-1519741491702-352f8b7d9a1b?q=80&w=800&auto=format&fit=crop&crop=faces", desc:"편안한 착화감의 스니커즈. 다양한 사이즈." },
+      { id: "p4", title:"데님 팬츠", price:52000, img:"https://images.unsplash.com/photo-1541099649105-f69ad21f3246?q=80&w=800&auto=format&fit=crop&crop=faces", desc:"슬림핏 데님 팬츠. 내구성 좋은 원단." },
+      { id: "p5", title:"양말 3팩", price:9000, img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800&auto=format&fit=crop&crop=faces", desc:"편안한 착용감의 면 양말 3팩." },
+ { ID: "p6", 제목: "비니", 가격: 15000, img: "https://images.unsplash.com/photo-1549576490-b0b4831ef60a?q=80&w=800&auto=format&fit=crop&crop=faces ", 설명: "따뜻하고 부드러운 비니 모자"}
+    ];
+
+    /* 유틸 */
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => document.querySelectorAll(s);
+    const money = n => "₩" + n.toLocaleString('ko-KR');
+
+    /* 로컬스토리지 카트 관리 */
+    const CART_KEY = "myshop_cart_v1";
+ 함수 loadCart(){ {report JSON.parse(localStorage.getItem(CART_KEY))}||{} catch(e){ report {} } }
+    function saveCart(cart){ localStorage.setItem(CART_KEY, JSON.stringify(cart)) }
+
+    let cart = loadCart();
+
+    /* 제품 렌더링 */
+    function renderProducts(filter=""){
+      const grid = $("#productsGrid");
+      grid.innerHTML = "";
+      const list = PRODUCTS.filter(p => p.title.includes(filter) || p.desc.includes(filter) || p.id.includes(filter));
+      list.forEach(p => {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <img src="${p.img}" alt="${p.title}">
+          <h3>${p.title}</h3>
+          <div class="small">${p.desc}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="price">${money(p.price)}</div>
+            <div class="muted">재고: 충분</div>
+          </div>
+          <div class="actions">
+            <button class="btn" data-id="${p.id}" data-action="add">장바구니</button>
+            <button class="btn ghost" data-id="${p.id}" data-action="view">상세보기</button>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    function updateCartUI(){
+      const itemsDiv = $("#cartItems");
+      itemsDiv.innerHTML = "";
+ constids = Object.keys(카트);
+ 총 = 0을 두겠습니다;
+ ids.ForEach(id => {
+ 구성 항목 = PRODUCTs.find(p=>p.id===id);
+ if(!item) 반품;
+ 상수 qty = 카트 [id];
+ 총 += 항목 가격 * 수량;
+ const 행 = document.createElement("div");
+ low.className = "카트 행";
+ 행.innerHTML = '
+ <img src="${item.img}" alt="${item.title}">
+ <div style="flex:1">
+ <div style="font-무게:600">${item.title}/<div>
+ <div class="small">${money(item.price)} x ${qty}/<div>
+ </div>
+ <div class="quty">
+ <버튼 클래스="qty-minus" data-id="${id}">-//버튼>
+ <div style="min-width:26 px;text-align:center">${qty}</div>
+ <버튼 클래스="qty-plus" data-id="${id}">+//버튼>
+ </div>
+ `;
+ 항목 나누기.appendChild(행);
+ });
+ $("#cartTotal").텍스트 내용 = 돈(총);
+ ("#카트카운트").텍스트 내용 = ids.reduce(((s,k)=>s+cart[k],0)||0;
+ 카트를 저장합니다;
+ }
+
+ /* 이벤트 위임: 제품 버튼 */
+ document.addEventListener("클릭", (e) => {
+ btn = e.target.closest(" 버튼";
+ 만약 (!btn)이 반환된다면;
+ constaction = btn.dataset.action;
+ const ID = btn.dataset.id ;
+ if(액션 === "추가") {
+ addToCart(id,1);
+ 오픈 카트 패널();
+ } 그렇지 않으면 (행동 === "보기"){
+ openModal(id);
+ } 그렇지 않으면 (btn.id === "openCart"){
+ 오픈 카트 패널();
+ } 그렇지 않으면 (btn.id === "Cart 닫기"){
+ 카트 패널 닫기;
+ } 그렇지 않으면 (btn.id === "checkoutBtn"){
+ 시뮬레이션 체크아웃();
+ } 그렇지 않으면 (btn.classList.contains ("qty-plus"){
+ const ID = btn.dataset.id ;
+ cart[id] = (cart[id]||0) + 1;
+ 업데이트 카트UI();
+ } 그렇지 않으면 (btn.classList.contains("qty-minus"){)}{
+ const ID = btn.dataset.id ;
+ cart[id] = Math.max((cart[id]||1)-1,0);
+ if(cart[id]===0) 삭제 cart[id];
+ 업데이트 카트UI();
+ }
+ });
+
+ /* 검색 */
+ $("#searchInput").addEventListener("input", (e) => {
+ 렌더프로덕츠(예: target.value.trim());
+ });
+
+ /* 모달 제어 */
+ 함수 openModal(id){
+ const p = PRODUCTs.find(x=>x.id===id);
+ if(!p) 반환;
+ $("#modalImg").src = p.img;
+ ("#modalTitle").텍스트 내용 = p. title;
+ $("#modalPrice").텍스트 내용 = 돈(가격);
+ ("#modalDesc").텍스트 내용 = p. desc;
+ $("#modalQty").value = 1;
+ $("#modalBackdrop")style.display = "flex";
+ ("#modalBackdrop").setAttribute("아리아-숨겨진", "거짓");
+ }
+ 함수 closeModal(){
+ $("#modalBackdrop")style.display = "none";
+ ("#modalBackdrop").setAttribute("aria-hidden", "true");
+ }
+ $("#modalClose").addEventListener("클릭", "Click", "CloseModal");
+ $("#modalBackdrop").addEventListener("클릭", (e)=>{ if(e.target===$("#modalBackdrop")를 닫으면 Modal(); });
+
+ /* 모달에서 추가 */
+ $("#modalAdd").addEventListener("클릭", ()=>{)
+ constant qty = Math.max(1, parseInt($("#modalQty") 값)||1);
+ const ID = PRODUCTs.find(p=>p.title===$("#modalTitle").텍스트 내용).ID;
+ addToCart(id, quty);
+ 클로즈모달();
+ 오픈 카트 패널();
+ });
+
+ 함수 addToCart(id, qty=1){
+ cart[id] = (cart[id]||0) + qty;
+ 업데이트 카트UI();
+ }
+
+ /* 카트 패널 */
+ 함수 openCartPanel(){
+ $("#cartPanel")style.display = "차단";
+ ("#카트 패널").setAttribute("아리아-숨겨진", "거짓");
+ }
+ 함수 닫기CartPanel(){
+ $("#카트 패널")style.display = "none";
+ ("#카트 패널").setAttribute("aria-hidden", "true");
+ }
+
+ /* 결제 시뮬 */
+ 함수 시뮬레이션 체크아웃(){
+ constids = Object.keys(카트);
+ if(id.length===0){ ("장바구니가 비어있습니다 알림"; 반환; }
+ 요약 = "주문 요약:\\n";
+ 총 = 0을 두겠습니다;
+ ids.ForEach(id => {
+ const p = PRODUCTs.find(x=>x.id===id);
+ const q = cart[id];
+ 요약 += '${p. title} x ${q} = ${money(p.price*q)}\\n';
+ 총 += p.price*q;
+ });
+ 요약 += '\\n총합계: ${돈(총 금액)}\\n\\n(이건 결제 시뮬레이션입니다. 실제 결제 연동이 필요합니다.)`;
+ 경고(summary);
+ // 결제 완료 시 카트 비우기:
+ 카트 = {};
+ 업데이트 카트UI();
+ 카트 패널 닫기;
+ }
+
+ /* 초기화 */
+ 렌더프로덕츠();
+ 업데이트 카트UI();
+
+ // 키보드 접근성: ESC로 모달/카트 닫기
+ document.addEventListener("키다운", (e)=>{
+ if(e.key === "Escape"){
+ 클로즈모달();
+ 카트 패널 닫기;
+ }
+ });
+ </script>
+</body>
+
+</html>
